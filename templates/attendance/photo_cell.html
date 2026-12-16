@@ -1,0 +1,13 @@
+{% if record.saved_photo_id %}
+  {% url 'attendance:student_photo' record.pk as photo_url %}
+{% elif record.student_photo %}
+  {% firstof record.student_photo.url as photo_url %}
+{% endif %}
+{% if photo_url %}
+  <a href="{{ photo_url }}" target="_blank" rel="noopener">
+    <img src="{{ photo_url }}" alt="Attendance photo for {{ record.full_name }}" loading="lazy"
+         class="rounded border" style="width: 40px; height: 40px; object-fit: cover;" />
+  </a>
+{% else %}
+  <span class="text-muted small">—</span>
+{% endif %}

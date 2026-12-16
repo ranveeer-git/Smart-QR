@@ -133,13 +133,7 @@
             <td class="text-muted">{{ forloop.counter }}</td>
             {% if session.require_photo %}
             <td>
-              {% if record.student_photo %}
-                <a href="{{ record.student_photo.url }}" target="_blank">
-                  <img src="{{ record.student_photo.url }}" alt="Selfie" class="rounded border" style="width: 40px; height: 40px; object-fit: cover;" />
-                </a>
-              {% else %}
-                <span class="text-muted small">—</span>
-              {% endif %}
+              {% include 'attendance/photo_cell.html' with record=record only %}
             </td>
             {% endif %}
             <td>

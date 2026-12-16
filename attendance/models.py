@@ -195,6 +195,11 @@ class AttendanceSession(models.Model):
         self.status = self.STATUS_CLOSED
         self.save(update_fields=['status'])
 
+    def records_with_photos(self):
+        return self.attendance_records.annotate(
+            saved_photo_id=models.F('attendancephoto__pk')
+        ).order_by('roll_number')
+
     def auto_expire(self):
         """Mark session as expired (called from view layer if timer is done)."""
         self.status = self.STATUS_EXPIRED
@@ -234,3 +239,9 @@ class Attendance(models.Model):
 
     def __str__(self):
         return f"{self.roll_number} — {self.full_name} ({self.session.subject_name})"
+
+class AttendancePhoto(models.Model):
+    """Store submitted images separately so attendance lists never load image bytes."""
+    attendance = models.OneToOneField(Attendance, on_delete=models.CASCADE, primary_key=True)
+    content_type = models.CharField(max_length=100)
+    data = models.BinaryField()

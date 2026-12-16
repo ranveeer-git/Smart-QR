@@ -10,10 +10,11 @@ from io import BytesIO
 
 from django import forms
 from django.core.files.base import ContentFile
+from django.db import transaction
 from PIL import Image
 from django.utils import timezone
 
-from .models import AttendanceSession, Subject, Attendance
+from .models import AttendanceSession, Subject, Attendance, AttendancePhoto
 
 
 class AttendanceSessionForm(forms.ModelForm):
@@ -147,6 +148,24 @@ class StudentAttendanceForm(forms.ModelForm):
         combined.save(output, format='JPEG', quality=88)
         self.instance.student_photo = ContentFile(output.getvalue(), name='dual-view.jpg')
         return cleaned
+
+    @transaction.atomic
+    def save_submission(self, session, ip_address):
+        attendance = self.save(commit=False)
+        photo = attendance.student_photo
+        attendance.student_photo = None  # This filesystem field holds legacy uploads.
+        attendance.session = session
+        attendance.ip_address = ip_address
+        attendance.save()
+        if photo:
+            photo.seek(0)
+            with Image.open(photo) as image:
+                content_type = Image.MIME.get(image.format, 'application/octet-stream')
+                photo.seek(0)
+                AttendancePhoto.objects.create(
+                    attendance=attendance, content_type=content_type, data=photo.read()
+                )
+        return attendance
 
     class Meta:
         model = Attendance

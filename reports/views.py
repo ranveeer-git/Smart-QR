@@ -56,7 +56,7 @@ def report_list(request):
 def report_detail(request, pk):
     """Detailed view of a single session with full student list."""
     session = get_object_or_404(AttendanceSession, pk=pk, faculty=request.user)
-    attendance_list = session.attendance_records.order_by('roll_number')
+    attendance_list = session.records_with_photos()
 
     # Search within this session
     query = request.GET.get('q', '').strip()

@@ -9,6 +9,7 @@ app_name = 'attendance'
 
 urlpatterns = [
     # --- Faculty URLs (login required) ---
+    path('photos/<int:pk>/', views.student_photo, name='student_photo'),
     path('create/', views.create_session, name='create_session'),
     path('session/<int:pk>/qr/', views.session_qr, name='session_qr'),
     path('session/<int:pk>/qr-image/', views.session_qr_image, name='session_qr_image'),

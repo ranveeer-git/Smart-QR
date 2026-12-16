@@ -15,12 +15,13 @@ Views:
 
 from django.shortcuts import render, redirect, get_object_or_404
 from django.http import HttpResponse
+from django.views.decorators.cache import never_cache
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.utils import timezone
 from django.db import IntegrityError
 
-from .models import AttendanceSession, Attendance
+from .models import AttendanceSession, Attendance, AttendancePhoto
 from .forms import AttendanceSessionForm, StudentAttendanceForm
 from .utils import generate_qr_code, get_client_ip, is_allowed_network
 
@@ -166,7 +167,7 @@ def session_detail(request, pk):
 
     # Search functionality
     query = request.GET.get('q', '').strip()
-    attendance_qs = session.attendance_records.order_by('roll_number')
+    attendance_qs = session.records_with_photos()
     if query:
         attendance_qs = attendance_qs.filter(
             roll_number__icontains=query
@@ -182,6 +183,13 @@ def session_detail(request, pk):
         'time_remaining': session.time_remaining_seconds,
     }
     return render(request, 'attendance/session_detail.html', context)
+
+
+@login_required
+@never_cache
+def student_photo(request, pk):
+    photo = get_object_or_404(AttendancePhoto, pk=pk, attendance__session__faculty=request.user)
+    return HttpResponse(bytes(photo.data), content_type=photo.content_type)
 
 
 @login_required
@@ -260,12 +268,8 @@ def mark_attendance(request, session_id, token):
     if request.method == 'POST':
         form = StudentAttendanceForm(request.POST, request.FILES, session=session)
         if form.is_valid():
-            attendance = form.save(commit=False)
-            attendance.session = session
-            attendance.ip_address = client_ip
-
             try:
-                attendance.save()
+                form.save_submission(session, client_ip)
                 return redirect('attendance:attendance_success', session_id=session_id)
             except IntegrityError:
                 # Roll number already exists for this session
