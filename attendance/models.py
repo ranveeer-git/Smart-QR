@@ -102,6 +102,7 @@ class AttendanceSession(models.Model):
     duration_minutes = models.PositiveSmallIntegerField(choices=DURATION_CHOICES, default=10)
     meeting_link = models.URLField(max_length=500, blank=True, null=True)
     require_photo = models.BooleanField(default=False)
+    require_dual_camera = models.BooleanField(default=False)
 
     # --- Timing ---
     start_time = models.DateTimeField(auto_now_add=True)

@@ -131,6 +131,11 @@
                 </div>
               </div>
             </div>
+            <div class="form-check ms-4 mt-2">
+              {{ form.require_dual_camera }}
+              <label class="form-check-label" for="{{ form.require_dual_camera.id_for_label }}">Require front and back cameras together</label>
+              <div class="text-muted small">Students need a device and browser that can open both cameras at once.</div>
+            </div>
           </div>
         </div>
 
@@ -178,4 +183,17 @@
     <div class="fw-600">Generating QR Code…</div>
   </div>
 </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  const requirePhoto = document.getElementById('id_require_photo');
+  const dualCamera = document.getElementById('id_require_dual_camera');
+  function updateCameraOption() {
+    dualCamera.disabled = !requirePhoto.checked;
+    if (dualCamera.disabled) dualCamera.checked = false;
+  }
+  requirePhoto.addEventListener('change', updateCameraOption);
+  updateCameraOption();
+</script>
 {% endblock %}

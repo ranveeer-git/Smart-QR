@@ -6,7 +6,11 @@ Forms:
   - StudentAttendanceForm  : Student fills in their details to mark attendance
 """
 
+from io import BytesIO
+
 from django import forms
+from django.core.files.base import ContentFile
+from PIL import Image
 from django.utils import timezone
 
 from .models import AttendanceSession, Subject, Attendance
@@ -22,9 +26,11 @@ class AttendanceSessionForm(forms.ModelForm):
         model = AttendanceSession
         fields = [
             'subject', 'subject_name', 'branch',
-            'semester', 'section', 'classroom', 'duration_minutes', 'meeting_link', 'require_photo'
+            'semester', 'section', 'classroom', 'duration_minutes', 'meeting_link',
+            'require_photo', 'require_dual_camera',
         ]
         widgets = {
+            'require_dual_camera': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'subject': forms.Select(attrs={
                 'class': 'form-select',
                 'id': 'id_subject',
@@ -77,6 +83,9 @@ class AttendanceSessionForm(forms.ModelForm):
             'require_photo': 'Require Student Photo Submission',
         }
 
+    def clean_require_dual_camera(self):
+        return self.cleaned_data['require_photo'] and self.cleaned_data['require_dual_camera']
+
     def clean_semester(self):
         """Validate semester is between 1 and 8."""
         sem = self.cleaned_data.get('semester')
@@ -102,9 +111,42 @@ class StudentAttendanceForm(forms.ModelForm):
         session = kwargs.pop('session', None)
         super().__init__(*args, **kwargs)
         if session and session.require_photo:
-            self.fields['student_photo'].required = True
+            if session.require_dual_camera:
+                del self.fields['student_photo']
+                for name in ('front_photo', 'rear_photo'):
+                    self.fields[name] = forms.ImageField()
+            else:
+                self.fields['student_photo'].required = True
         else:
             self.fields.pop('student_photo', None)
+
+    def clean(self):
+        cleaned = super().clean()
+        if 'front_photo' not in cleaned or 'rear_photo' not in cleaned:
+            return cleaned
+
+        frames = []
+        for name in ('front_photo', 'rear_photo'):
+            upload = cleaned[name]
+            try:
+                with Image.open(upload) as image:
+                    if image.format != 'JPEG' or max(image.size) > 960:
+                        raise forms.ValidationError('Retake the photo with both cameras.')
+                    frames.append(image.convert('RGB'))
+            except (OSError, ValueError) as error:
+                raise forms.ValidationError('The capture could not be read. Retake the photo.') from error
+
+        width = sum(frame.width for frame in frames)
+        height = max(frame.height for frame in frames)
+        combined = Image.new('RGB', (width, height))
+        offset = 0
+        for frame in frames:
+            combined.paste(frame, (offset, (height - frame.height) // 2))
+            offset += frame.width
+        output = BytesIO()
+        combined.save(output, format='JPEG', quality=88)
+        self.instance.student_photo = ContentFile(output.getvalue(), name='dual-view.jpg')
+        return cleaned
 
     class Meta:
         model = Attendance
