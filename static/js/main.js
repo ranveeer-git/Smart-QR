@@ -75,27 +75,22 @@
 
 
 /* ============================================================
-   SUBJECT AUTO-FILL
-   When faculty selects a Subject from dropdown, auto-populates
-   the subject_name text field.
+   MANUAL SUBJECT ENTRY
    ============================================================ */
-(function initSubjectAutofill() {
+(function initSubjectChoice() {
   const subjectSelect = document.getElementById('id_subject');
   const subjectNameInput = document.getElementById('id_subject_name');
 
   if (!subjectSelect || !subjectNameInput) return;
 
-  subjectSelect.addEventListener('change', function() {
-    const selectedOption = this.options[this.selectedIndex];
-    const text = selectedOption.text;
-
-    // Only autofill if a real subject is selected (not the blank "---" option)
-    if (this.value && text && !subjectNameInput.value) {
-      // Extract just the name part (after " — ")
-      const parts = text.split('—');
-      subjectNameInput.value = parts.length > 1 ? parts[1].trim() : text.trim();
-    }
-  });
+  function updateManualEntry() {
+    const manual = subjectSelect.value === '';
+    document.getElementById('manualSubject').hidden = !manual;
+    subjectNameInput.disabled = !manual;
+    subjectNameInput.required = manual;
+  }
+  subjectSelect.addEventListener('change', updateManualEntry);
+  updateManualEntry();
 })();
 
 

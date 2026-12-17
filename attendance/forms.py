@@ -23,6 +23,11 @@ class AttendanceSessionForm(forms.ModelForm):
     Subject field is a dropdown populated from the Subject model.
     """
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['subject'].empty_label = 'Other — enter a subject manually'
+        self.fields['subject_name'].required = False
+
     class Meta:
         model = AttendanceSession
         fields = [
@@ -73,7 +78,7 @@ class AttendanceSessionForm(forms.ModelForm):
             }),
         }
         labels = {
-            'subject': 'Subject (optional — select from list)',
+            'subject': 'Subject',
             'subject_name': 'Subject Name',
             'branch': 'Branch / Department',
             'semester': 'Semester',
@@ -95,7 +100,9 @@ class AttendanceSessionForm(forms.ModelForm):
         return sem
 
     def clean_subject_name(self):
-        """Ensure subject name is not empty."""
+        subject = self.cleaned_data.get('subject')
+        if subject:
+            return subject.name
         name = self.cleaned_data.get('subject_name', '').strip()
         if not name:
             raise forms.ValidationError('Please enter the subject name.')
